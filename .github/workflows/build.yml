@@ -1,0 +1,72 @@
+name: Build TinyHeap
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Install 32-bit MinGW-w64 cross-compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-i686
+
+      - name: Prepare Windows JNI header for Linux cross-compilation
+        run: |
+          if [ ! -f "$JAVA_HOME/include/win32/jni_md.h" ]; then
+            mkdir -p "$JAVA_HOME/include/win32"
+            cat << 'EOF' > "$JAVA_HOME/include/win32/jni_md.h"
+          #ifndef _JAVASOFT_JNI_MD_H_
+          #define _JAVASOFT_JNI_MD_H_
+
+          #define JNIEXPORT __declspec(dllexport)
+          #define JNIIMPORT __declspec(dllimport)
+          #define JNICALL __stdcall
+
+          typedef long jint;
+          typedef __int64 jlong;
+          typedef signed char jbyte;
+
+          #endif
+          EOF
+          fi
+
+      - name: Compile Windows x86 native DLL
+        run: |
+          mkdir -p src/main/resources/natives/windows-x86
+          i686-w64-mingw32-g++ -shared -Os -s -std=c++17 -D_WIN32_WINNT=0x0601 \
+            -fno-exceptions -fno-rtti -static -static-libgcc -static-libstdc++ \
+            -Wl,--kill-at -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/win32" \
+            src/main/cpp/offheap_memory.cpp \
+            -o src/main/resources/natives/windows-x86/tinyheap.dll
+
+      - name: Build Fabric mod with Gradle
+        run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.7
+          fi
+          chmod +x gradlew
+          ./gradlew build
+
+      - name: Upload compiled mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: tinyheap-mod
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
