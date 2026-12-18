@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "tinyheap",
+  "version": "${version}",
+  "name": "TinyHeap",
+  "description": "Deduplicates and offloads ChunkNibbleArray lighting buffers into reference-counted off-heap C++ memory to minimize JVM heap usage on 32-bit Windows systems.",
+  "authors": [
+    "TinyHeap"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.tinyheap.TinyHeapMod"
+    ]
+  },
+  "mixins": [
+    "tinyheap.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "~1.20.1",
+    "java": ">=17"
+  }
+}

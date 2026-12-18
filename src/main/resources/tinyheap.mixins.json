@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.tinyheap.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "ChunkNibbleArrayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
